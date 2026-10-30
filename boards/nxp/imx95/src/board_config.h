@@ -236,6 +236,11 @@
 
 #define BOARD_HAS_NO_CAPTURE
 
+/* The common board_reset() calls board_on_reset() when this is set; the
+ * imx9 board provides the hook in init.c.
+ */
+
+#define BOARD_HAS_ON_RESET 1
 /* Power supply control and monitoring GPIOs */
 
 #define GENERAL_INPUT_IOMUX  (IOMUXC_PAD_PU_ON)

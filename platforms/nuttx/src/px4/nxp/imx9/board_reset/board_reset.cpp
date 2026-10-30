@@ -42,20 +42,23 @@
 #include <px4_platform_common/shutdown.h>
 #include <errno.h>
 #include <nuttx/board.h>
+#include <imx9_scmi.h>
 
 #ifdef CONFIG_BOARDCTL_RESET
 
 static int board_functional_reset()
 {
-	// TODO
-	// putreg32(MC_ME_MODE_CONF_FUNC_RST, S32K3XX_MC_ME_MODE_CONF);
-	// putreg32(MC_ME_MODE_UPD, S32K3XX_MC_ME_MODE_UPD);
-	// putreg32(0x5AF0, S32K3XX_MC_ME_CTL_KEY);
-	// putreg32(~0x5AF0, S32K3XX_MC_ME_CTL_KEY);
-
-	// while (getreg32(S32K3XX_MC_ME_MODE_UPD) & MC_ME_MODE_UPD);
-
-	return OK;
+	/*
+	 * The M7 runs as its own Logical Machine (LM) under the i.MX9 System
+	 * Manager (SM). A forceful COLD_RESET is scoped by the SM to the
+	 * caller's own LM, which makes the SM stop and reboot the M7
+	 * (re-running its boot/MCUboot chain) without disturbing the
+	 * A55/Linux LM. A plain Cortex-M SYSRESETREQ would not re-run that
+	 * boot chain.
+	 */
+	return imx9_scmi_syspowerstateset(SM_PLATFORM_A2P,
+					  SCMI_SYS_FLAG_FORCEFUL,
+					  SCMI_SYS_STATE_COLD_RESET);
 }
 
 /****************************************************************************

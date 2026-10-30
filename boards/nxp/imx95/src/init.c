@@ -113,6 +113,18 @@ __EXPORT void imx9_init_isram_functions(void)
  *
  ****************************************************************************/
 
+__EXPORT void board_on_reset(int status)
+{
+	/* The imx9 port does not (yet) expose the GPIO helpers used by other
+	 * NXP boards to force the PWM outputs to a safe state on reset, so
+	 * there is nothing board-specific to do here. The hook is provided
+	 * because board_config.h advertises BOARD_HAS_ON_RESET and the
+	 * common board_reset() calls it.
+	 */
+
+	UNUSED(status);
+}
+
 int board_app_initialize(uintptr_t arg)
 {
 	int ret = OK;
