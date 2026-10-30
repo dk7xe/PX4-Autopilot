@@ -46,6 +46,13 @@
 
 #ifdef CONFIG_BOARDCTL_RESET
 
+/*
+ * Application vector table (m_interrupts); the app is
+ * entered directly, skipping MCUboot.
+ */
+extern uint32_t __VECTOR_TABLE[];
+#define IMX95_M7_RESET_VECTOR (uint32_t)__VECTOR_TABLE
+
 static int board_functional_reset()
 {
 	/*
@@ -56,6 +63,30 @@ static int board_functional_reset()
 	 * A55/Linux LM. A plain Cortex-M SYSRESETREQ would not re-run that
 	 * boot chain.
 	 */
+
+	/*
+	 * A COLD_RESET resets the M7 reset vector to its default 0x0 (ITCM).
+	 * That is wrong once the M7 has run: ITCM held MCUboot only at the
+	 * initial SM cold boot and is repurposed as SRAM afterwards, so there
+	 * is no MCUboot to re-validate/chainload and 0x0 holds stale data.
+	 * Program the reset vector to the application vector table in FlexSPI
+	 * NOR (AHB alias) via the SCMI CPU protocol so the M7 re-boots directly
+	 * into the app. The CPU protocol lets a CPU set its own reset vector
+	 * (EXCLUSIVE perm on its own CPU); the LMM protocol cannot self-target.
+	 * Set both the boot and start vectors so whichever the SM uses on the
+	 * COLD_RESET boot points at the app.
+	 */
+
+	int ret = imx9_scmi_cpuresetvectorset(SM_PLATFORM_A2P,
+					      SM_PLATFORM_CPU_M7_CPUID,
+					      SCMI_CPU_VEC_FLAG_BOOT |
+					      SCMI_CPU_VEC_FLAG_START,
+					      IMX95_M7_RESET_VECTOR);
+	if (ret != 0) {
+		/* Do not reset blind if the vector could not be set. */
+		return ret;
+	}
+
 	return imx9_scmi_syspowerstateset(SM_PLATFORM_A2P,
 					  SCMI_SYS_FLAG_FORCEFUL,
 					  SCMI_SYS_STATE_COLD_RESET);
