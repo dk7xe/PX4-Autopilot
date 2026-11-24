@@ -172,13 +172,21 @@ int imx95_bringup(void)
 	imx9_caninitialize(5);
 #endif
 
-#ifdef CONFIG_IMX9_NETC_VSI
-	ret = imx9_netc_vsi_initialize();
+#ifdef CONFIG_IMX9_NETC_VSI0
+       ret = imx9_netc_vsi_initialize(0);
 
-	if (ret < 0) {
-		syslog(LOG_ERR, "ERROR: Failed to initialize NETC VSI: %d\n", ret);
-	}
+       if (ret < 0) {
+               syslog(LOG_ERR, "ERROR: Failed to initialize NETC VSI0: %d\n", ret);
+       }
 #endif
 
-	return ret;
+#ifdef CONFIG_IMX9_NETC_VSI1
+       ret = imx9_netc_vsi_initialize(1);
+
+       if (ret < 0) {
+               syslog(LOG_ERR, "ERROR: Failed to initialize NETC VSI1: %d\n", ret);
+       }
+#endif
+
+       return ret;
 }
