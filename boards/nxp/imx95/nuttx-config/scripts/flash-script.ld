@@ -34,8 +34,9 @@ MEMORY
    mcuboot_header (rwx) : ORIGIN = 0x02000000, LENGTH = 0x00000800
    m_interrupts (rx)  : ORIGIN = 0x02020800, LENGTH = 0x00001000
    flash (rx)  : ORIGIN = 0x02021000, LENGTH = 0x01FFE000
-   netc_dma (rw)  : ORIGIN = 0x20000000, LENGTH = 32K
-   sram  (rwx) : ORIGIN = 0x20008000, LENGTH = 224K
+   /* if instantiating multiple VSI driver instances, adjust netc_dma size */
+   netc_dma (rw)  : ORIGIN = 0x20000000, LENGTH = 28K
+   sram  (rwx) : ORIGIN = 0x20007000, LENGTH = 228K
    itcm  (rwx) : ORIGIN = 0x00000000, LENGTH = 256K
    ocram (rwx) : ORIGIN = 0x20480000, LENGTH = 256K
 }
