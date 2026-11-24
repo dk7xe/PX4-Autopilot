@@ -46,8 +46,9 @@ static inline constexpr timer_io_channels_t initIOTimerChannel(const io_timers_t
 {
 	timer_io_channels_t ret{};
 
-	ret.gpio_in = pin.pin;
-	ret.gpio_out = pin.pin;
+	ret.gpio_in = getGPIOPort(pin.port) | getGPIOPin(pin.pin);
+	ret.gpio_out = getGPIOPort(pin.port) | getGPIOPin(pin.pin);
+
 
 	ret.timer_channel = (int)timer.channel;
 
