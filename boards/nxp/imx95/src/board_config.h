@@ -51,6 +51,7 @@
 
 #include "imx9_gpio.h"
 #include "imx9_iomuxc.h"
+#include "imx9_reset.h"
 #include "hardware/imx9_pinmux.h"
 
 #include <arch/board/board.h>
@@ -194,19 +195,6 @@
 
 #define BOARD_I2C_LATEINIT 1 /* See Note about SE550 Eanable */
 
-/* nARMED GPIO1_IO17
- *  The GPIO will be set as input while not armed HW will have external HW Pull UP.
- *  While armed it shall be configured at a GPIO OUT set LOW
- */
-#define nARMED_INPUT_IOMUX  (/*IOMUXC_PAD_PU_ON | */0)
-#define nARMED_OUTPUT_IOMUX (/*IOMUX_PULL_KEEP | IOMUX_SLEW_FAST | */0)
-
-#define GPIO_nARMED_INIT     /* GPIO1_IO17 */ (GPIO_PORT1 | GPIO_PIN17 | GPIO_INPUT | nARMED_INPUT_IOMUX)
-#define GPIO_nARMED          /* GPIO1_IO17 */ (GPIO_PORT1 | GPIO_PIN17 | GPIO_OUTPUT | GPIO_OUTPUT_ZERO | nARMED_OUTPUT_IOMUX)
-
-#define BOARD_INDICATE_EXTERNAL_LOCKOUT_STATE(enabled)  px4_arch_configgpio((enabled) ? GPIO_nARMED : GPIO_nARMED_INIT)
-#define BOARD_GET_EXTERNAL_LOCKOUT_STATE() px4_arch_gpioread(GPIO_nARMED)
-
 /* FlexCAN / CAN connector map
  *
  * The NavQ95 IO board has three CAN connectors (silk CAN1/CAN2/CAN3).
@@ -325,6 +313,8 @@
 #define PX4_I2C_BUS_MTD      1
 
 #define LPTMR2_CLK		   (LPTMR2_CLK_ROOT_OSC_24M_CLK | CLOCK_DIV(24))
+
+#define BOARD_INDICATE_EXTERNAL_LOCKOUT_STATE(enabled)  imx9_reset_setallowed(enabled)
 
 __BEGIN_DECLS
 
