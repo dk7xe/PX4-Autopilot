@@ -234,6 +234,18 @@
 	}
 
 /* NETC VSI0 configuration */
+/* To use ENETC Port2, VSI index = 0x0228, MSGNITR instance 2
+ * To use ENETC Port0, VSI index = 0x0024, MSGINTR instance 1
+ * To use ENETC Port1, VSI index = 0x0114, MSGINTR instance 1
+ */
+
+#define IMX9_NETC_VSI0_SI_IDX            0x0228
+#define IMX9_NETC_VSI0_MSGINTR_INSTANCE  2
+
+#define IMX9_NETC_VSI1_SI_IDX            0x0024
+#define IMX9_NETC_VSI1_MSGINTR_INSTANCE  1
+
+/* NETC VSI0 configuration */
 
 /* To use ENETC Port2, VSI index = 0x0228, MSGNITR instance 2
  * To use ENETC Port0, VSI index = 0x0024, MSGINTR instange 1
