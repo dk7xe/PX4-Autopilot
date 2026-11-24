@@ -174,7 +174,7 @@ static inline void imx9_lpspixselect(const px4_spi_bus_t *bus, struct spi_dev_s 
 
 __EXPORT void imx9_lpspi1select(FAR struct spi_dev_s *dev, uint32_t devid, bool selected)
 {
-	imx9_lpspixselect(_spi_bus1, dev, devid, selected);
+	imx9_lpspi_hw_select(dev, devid, selected);
 }
 
 __EXPORT uint8_t imx9_lpspi1status(FAR struct spi_dev_s *dev, uint32_t devid)

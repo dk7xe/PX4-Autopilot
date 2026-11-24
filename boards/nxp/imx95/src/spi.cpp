@@ -44,7 +44,7 @@
 #if defined(CONFIG_SPI)
 constexpr px4_spi_bus_t px4_spi_buses[] = {
 	initSPIBus(SPI::Bus::LPSPI1, {
-		initSPIDevice(DRV_IMU_DEVTYPE_ICM45686, SPI::CS{GPIO::Port1, GPIO::Pin11}, SPI::DRDY{GPIO::Port5, GPIO::Pin11})
+		initSPIDevice(DRV_IMU_DEVTYPE_ICM45686, SPI::CS{GPIO::PortInvalid /* force HW PCS */, GPIO::Pin0}, SPI::DRDY{GPIO::Port5, GPIO::Pin11})
 	}),
 	initSPIBus(SPI::Bus::LPSPI8, {
 		initSPIDevice(DRV_GYR_DEVTYPE_BMI088, SPI::CS{GPIO::Port2, GPIO::Pin26}, SPI::DRDY{GPIO::Port2, GPIO::Pin18}),
