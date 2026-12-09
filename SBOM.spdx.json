@@ -2,20 +2,20 @@
   "SPDXID": "SPDXRef-DOCUMENT",
   "spdxVersion": "SPDX-2.3",
   "creationInfo": {
-    "created": "2026-09-18T08:28:47Z",
+    "created": "2026-12-09T10:23:27Z",
     "creators": [
       "Organization: NXP"
     ],
     "licenseListVersion": "3.28"
   },
-  "name": "robotics-PX4-Autopilot-0.7.0_navq95",
+  "name": "robotics-PX4-Autopilot-0.8.0",
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://nxp.com/spdx/1404ef11-a259-4cb9-9f8f-3963c123938c",
+  "documentNamespace": "https://nxp.com/spdx/69e78ab3-11d8-41a5-a3f4-8b7e71cdfee6",
   "packages": [
     {
-      "SPDXID": "SPDXRef-package-1404ef11-a259-4cb9-9f8f-3963c123938c",
+      "SPDXID": "SPDXRef-package-69e78ab3-11d8-41a5-a3f4-8b7e71cdfee6",
       "name": "robotics-PX4-Autopilot",
-      "versionInfo": "0.7.0_navq95",
+      "versionInfo": "0.8.0",
       "licenseConcluded": "(BSD-3-Clause)",
       "licenseDeclared": "(BSD-3-Clause)",
       "downloadLocation": "https://github.com/nxp-robotics/robotics-PX4-Autopilot",
@@ -25,7 +25,7 @@
       "filesAnalyzed": false
     },
     {
-      "SPDXID": "SPDXRef-package-1404ef11-a259-4cb9-9f8f-3963c123938c---f26a9549-dbf0-4c48-86b6-a02e7e4e704a",
+      "SPDXID": "SPDXRef-package-f26a9549-dbf0-4c48-86b6-a02e7e4e704a",
       "name": "mcu-tools/mcuboot",
       "versionInfo": "v2.2.0",
       "licenseConcluded": "Apache-2.0",
@@ -54,7 +54,7 @@
       "filesAnalyzed": false
     },
     {
-      "SPDXID": "SPDXRef-package-1404ef11-a259-4cb9-9f8f-3963c123938c---fce22158-1556-487b-9b46-bcd5a6073701",
+      "SPDXID": "SPDXRef-package-fce22158-1556-487b-9b46-bcd5a6073701",
       "name": "PX4-Autopilot",
       "versionInfo": "v1.17.0",
       "licenseConcluded": "BSD-3-Clause",
@@ -82,17 +82,17 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-package-1404ef11-a259-4cb9-9f8f-3963c123938c"
+      "relatedSpdxElement": "SPDXRef-package-69e78ab3-11d8-41a5-a3f4-8b7e71cdfee6"
     },
     {
-      "spdxElementId": "SPDXRef-package-1404ef11-a259-4cb9-9f8f-3963c123938c",
+      "spdxElementId": "SPDXRef-package-69e78ab3-11d8-41a5-a3f4-8b7e71cdfee6",
       "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-package-1404ef11-a259-4cb9-9f8f-3963c123938c---f26a9549-dbf0-4c48-86b6-a02e7e4e704a"
+      "relatedSpdxElement": "SPDXRef-package-f26a9549-dbf0-4c48-86b6-a02e7e4e704a"
     },
     {
-      "spdxElementId": "SPDXRef-package-1404ef11-a259-4cb9-9f8f-3963c123938c",
+      "spdxElementId": "SPDXRef-package-69e78ab3-11d8-41a5-a3f4-8b7e71cdfee6",
       "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-package-1404ef11-a259-4cb9-9f8f-3963c123938c---fce22158-1556-487b-9b46-bcd5a6073701"
+      "relatedSpdxElement": "SPDXRef-package-fce22158-1556-487b-9b46-bcd5a6073701"
     }
   ]
 }
