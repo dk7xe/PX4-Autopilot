@@ -17,6 +17,7 @@
  * under the License.
  *
  ****************************************************************************/
+/* Copyright 2026 NXP */
 
 #ifndef __BOARDS_NXP_IMX95_NUTTX_CONFIG_INCLUDE_BOARD_H
 #define __BOARDS_NXP_IMX95_NUTTX_CONFIG_INCLUDE_BOARD_H
