@@ -45,6 +45,8 @@ IST8310::IST8310(const I2CSPIDriverConfig &config) :
 	I2CSPIDriver(config),
 	_px4_mag(get_device_id(), config.rotation)
 {
+	// retry and let I2C::transfer() reset a stuck bus between the attempts
+	_retries = 2;
 }
 
 IST8310::~IST8310()
