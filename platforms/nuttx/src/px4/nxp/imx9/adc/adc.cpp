@@ -67,7 +67,9 @@ uint32_t px4_arch_adc_sample(uint32_t base_address, unsigned channel)
 #if defined(CONFIG_IMX9_SAR_ADC)
 	uint32_t value = 0;
 
-	if (imx9_sar_adc_read_channel(channel, &value) < 0) {
+	int ret = imx9_sar_adc_read_channel(channel, &value);
+
+	if (ret < 0) {
 		return UINT32_MAX;
 	}
 

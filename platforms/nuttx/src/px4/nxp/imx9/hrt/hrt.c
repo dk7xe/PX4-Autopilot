@@ -32,12 +32,12 @@
  ****************************************************************************/
 
 /**
- * @file drv_hrt.c
+ * @file hrt.c
  * Author: David Sidrane <david_s5@nscdg.com>
  *
  * High-resolution timer callouts and timekeeping.
  *
- * This can use any LPTMR timer.
+ * Uses one LPTMR as the free-running 1 MHz counter and one LPIT channel as the deadline interrupt.
  *
  * Note that really, this could use systick too, but that's
  * monopolised by NuttX and stealing it would just be awkward.
@@ -49,7 +49,6 @@
 #include <nuttx/arch.h>
 #include <nuttx/irq.h>
 #include <arm_internal.h>
-#include <hardware/imx9_tstmr.h>
 #include <hardware/imx9_lptmr.h>
 #include <hardware/imx9_lpit.h>
 #include <imx9_clockconfig.h>
@@ -67,8 +66,6 @@
 #include <board_config.h>
 #include <drivers/drv_hrt.h>
 
-#include <stdio.h>
-
 #include "chip.h"
 
 #ifdef HRT_PPM_CHANNEL
@@ -85,37 +82,34 @@
 
 #define HRT_TIMER_FREQ   1000000
 
-/* lpit value has to be multiplied by 133 because bus_wakeup runs 133MHz */
-#define LPIT_VALUE_FACTOR(a) ((a*400) / 3)  /* == a * 133.333333... */
-
-#define STATUS_HRT       LPTMR_CSR_TCF
+/* lpit value has to be multiplied by 133 because bus_wakeup runs 133MHz
+ * assumes the LPIT runs from the 133.33 MHz bus_wakeup root; a different LPIT clock
+ * root silently skews deadlines. Upgrade path: read the root with imx9_get_rootclock at init.
+ */
+#define LPIT_VALUE_FACTOR(a) ((((a) * 400) + 2) / 3)  /* == ceil(a * 133.333333...) */
 
 /* HRT configuration */
-#define CONFIG_HRT_USE_LPTMR 2
-#define CONFIG_HRT_USE_LPIT 2
+#define HRT_LPTMR_INSTANCE 2
+#define HRT_LPIT_INSTANCE 2
 
-#if CONFIG_HRT_USE_LPTMR==1
+#if HRT_LPTMR_INSTANCE==1
 #  define HRT_LPTMR	 IMX9_LPTMR1_BASE
-#  define HRT_IRQ_LPTMR	 IMX9_IRQ_LPTMR1
 #  define HRT_CLK_LPTMR	 LPTMR1_CLK
-#elif CONFIG_HRT_USE_LPTMR==2
+#elif HRT_LPTMR_INSTANCE==2
 #  define HRT_LPTMR	 IMX9_LPTMR2_BASE
-#  define HRT_IRQ_LPTMR	 IMX9_IRQ_LPTMR2
 #  define HRT_CLK_LPTMR	 LPTMR2_CLK
 #else
-#  error Assign CONFIG_HRT_USE_LPTMR with valid LPTMR instance to use for HRT
+#  error Assign HRT_LPTMR_INSTANCE with valid LPTMR instance to use for HRT
 #endif
 
-#if CONFIG_HRT_USE_LPIT==1
+#if HRT_LPIT_INSTANCE==1
 #  define HRT_LPIT	 IMX9_LPIT1_BASE
 #  define HRT_IRQ_LPIT	 IMX9_IRQ_LPIT1
-#  define HRT_CLK_LPIT	 LPIT1_CLK
-#elif CONFIG_HRT_USE_LPIT==2
+#elif HRT_LPIT_INSTANCE==2
 #  define HRT_LPIT	 IMX9_LPIT2_BASE
 #  define HRT_IRQ_LPIT	 IMX9_IRQ_LPIT2
-#  define HRT_CLK_LPIT	 LPIT2_CLK
 #else
-#  error Assign CONFIG_HRT_USE_LPIT with valid LPIT instance to use for HRT
+#  error Assign HRT_LPIT_INSTANCE with valid LPIT instance to use for HRT
 #endif
 
 
@@ -180,19 +174,17 @@ static void hrt_tim_init(void)
 {
 	uint32_t reg;
 	int ret;
-	uint32_t freq;
+	uint32_t freq = 0;
 
-	/* Configure TSTMR2 clock for HRT */
-	ret = imx9_configure_clock(LPTMR2_CLK, true);
+	/* Configure the LPTMR clock for HRT */
+	ret = imx9_configure_clock(HRT_CLK_LPTMR, true);
 
 	if (ret != 0) {
-		hrtwarn("Setup LPTMR2_CLK: imx9_configure_clock() returned %d", ret);
+		hrtwarn("Setup HRT LPTMR clock: imx9_configure_clock() returned %d", ret);
 	}
 
-	imx9_get_rootclock(GET_CLOCK_ROOT(LPTMR2_CLK), &freq);
-
-	if (freq != HRT_TIMER_FREQ) {
-		hrtwarn("LPTMR2_CLK frequency != 1MHz\n");
+	if (imx9_get_rootclock(GET_CLOCK_ROOT(HRT_CLK_LPTMR), &freq) != 0 || freq != HRT_TIMER_FREQ) {
+		hrtwarn("HRT LPTMR clock frequency != 1MHz\n");
 	}
 
 	/* LPTMR */
@@ -220,7 +212,7 @@ static void hrt_tim_init(void)
 	/* Reset the LPIT */
 	putreg32(LPIT_MCR_SW_RST, LPIT_MCR(HRT_LPIT));
 
-	usleep(10);
+	up_udelay(10);
 
 	/* enable the peripheral clock */
 	putreg32(LPIT_MCR_M_CEN, LPIT_MCR(HRT_LPIT));

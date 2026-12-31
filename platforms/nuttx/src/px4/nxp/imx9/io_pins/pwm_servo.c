@@ -32,9 +32,9 @@
  ****************************************************************************/
 
 /*
- * @file drv_pwm_servo.c
+ * @file pwm_servo.c
  *
- * Servo driver supporting PWM servos connected to S32K1XX FlexTimer blocks.
+ * Servo driver supporting PWM servos connected to i.MX9 TPM blocks.
  */
 
 #include <px4_platform_common/px4_config.h>

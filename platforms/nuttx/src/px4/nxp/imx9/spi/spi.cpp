@@ -44,7 +44,7 @@
 #include <arch/board/board.h>
 #include <arm_internal.h>
 #include <chip.h>
-#include "imx9_gpio.h"
+#include <imx9_gpio.h>
 
 static const px4_spi_bus_t *_spi_bus1;
 static const px4_spi_bus_t *_spi_bus2;
@@ -90,62 +90,11 @@ __EXPORT void imx9_spiinitialize()
 		}
 	}
 
-#ifdef CONFIG_IMX9_LPSPI1
-	ASSERT(_spi_bus1);
-
-	if (board_has_bus(BOARD_SPI_BUS, 1)) {
-		spi_bus_configgpio_cs(_spi_bus1);
+	for (int i = 0; i < SPI_BUS_MAX_BUS_ITEMS; ++i) {
+		if (px4_spi_buses[i].bus > 0 && board_has_bus(BOARD_SPI_BUS, px4_spi_buses[i].bus)) {
+			spi_bus_configgpio_cs(&px4_spi_buses[i]);
+		}
 	}
-
-#endif // CONFIG_IMX9_LPSPI1
-
-
-#if defined(CONFIG_IMX9_LPSPI2)
-	ASSERT(_spi_bus2);
-
-	if (board_has_bus(BOARD_SPI_BUS, 2)) {
-		spi_bus_configgpio_cs(_spi_bus2);
-	}
-
-#endif // CONFIG_IMX9_LPSPI2
-
-#ifdef CONFIG_IMX9_LPSPI3
-	ASSERT(_spi_bus3);
-
-	if (board_has_bus(BOARD_SPI_BUS, 3)) {
-		spi_bus_configgpio_cs(_spi_bus3);
-	}
-
-#endif // CONFIG_IMX9_LPSPI3
-
-#ifdef CONFIG_IMX9_LPSPI4
-	ASSERT(_spi_bus4);
-
-	if (board_has_bus(BOARD_SPI_BUS, 4)) {
-		spi_bus_configgpio_cs(_spi_bus4);
-	}
-
-#endif // CONFIG_IMX9_LPSPI4
-
-
-#ifdef CONFIG_IMX9_LPSPI5
-	ASSERT(_spi_bus5);
-
-	if (board_has_bus(BOARD_SPI_BUS, 5)) {
-		spi_bus_configgpio_cs(_spi_bus5);
-	}
-
-#endif // CONFIG_IMX9_LPSPI5
-
-
-#ifdef CONFIG_IMX9_LPSPI6
-	ASSERT(_spi_bus6);
-
-	if (board_has_bus(BOARD_SPI_BUS, 6)) {
-		spi_bus_configgpio_cs(_spi_bus6);
-	}
-
-#endif // CONFIG_IMX9_LPSPI6
 }
 
 static inline void imx9_lpspixselect(const px4_spi_bus_t *bus, struct spi_dev_s *dev, uint32_t devid, bool selected)
@@ -164,10 +113,10 @@ static inline void imx9_lpspixselect(const px4_spi_bus_t *bus, struct spi_dev_s 
 
 
 /************************************************************************************
- * Name: imx9_lpspi1select and imx9_lpspi1select
+ * Name: imx9_lpspi1select and imx9_lpspi1status
  *
  * Description:
- *   Called by imxrt spi driver on bus 1.
+ *   Called by the imx9 LPSPI driver on bus 1.
  *
  ************************************************************************************/
 #ifdef CONFIG_IMX9_LPSPI1
@@ -184,10 +133,10 @@ __EXPORT uint8_t imx9_lpspi1status(FAR struct spi_dev_s *dev, uint32_t devid)
 #endif // CONFIG_IMX9_LPSPI1
 
 /************************************************************************************
- * Name: imx9_lpspi2select and imx9_lpspi2select
+ * Name: imx9_lpspi2select and imx9_lpspi2status
  *
  * Description:
- *   Called by imxrt spi driver on bus 2.
+ *   Called by the imx9 LPSPI driver on bus 2.
  *
  ************************************************************************************/
 #if defined(CONFIG_IMX9_LPSPI2)
@@ -203,10 +152,10 @@ __EXPORT uint8_t imx9_lpspi2status(FAR struct spi_dev_s *dev, uint32_t devid)
 #endif // CONFIG_IMX9_LPSPI2
 
 /************************************************************************************
- * Name: imx9_lpspi3select and imx9_lpspi3select
+ * Name: imx9_lpspi3select and imx9_lpspi3status
  *
  * Description:
- *   Called by imxrt spi driver on bus 3.
+ *   Called by the imx9 LPSPI driver on bus 3.
  *
  ************************************************************************************/
 #if defined(CONFIG_IMX9_LPSPI3)
@@ -222,10 +171,10 @@ __EXPORT uint8_t imx9_lpspi3status(FAR struct spi_dev_s *dev, uint32_t devid)
 #endif // CONFIG_IMX9_LPSPI3
 
 /************************************************************************************
- * Name: imx9_lpspi4select and imx9_lpspi4select
+ * Name: imx9_lpspi4select and imx9_lpspi4status
  *
  * Description:
- *   Called by imxrt spi driver on bus 4.
+ *   Called by the imx9 LPSPI driver on bus 4.
  *
  ************************************************************************************/
 #ifdef CONFIG_IMX9_LPSPI4
@@ -242,10 +191,10 @@ __EXPORT uint8_t imx9_lpspi4status(FAR struct spi_dev_s *dev, uint32_t devid)
 #endif // CONFIG_IMX9_LPSPI4
 
 /************************************************************************************
- * Name: imx9_lpspi5select and imx9_lpspi5select
+ * Name: imx9_lpspi5select and imx9_lpspi5status
  *
  * Description:
- *   Called by imxrt spi driver on bus 5.
+ *   Called by the imx9 LPSPI driver on bus 5.
  *
  ************************************************************************************/
 #ifdef CONFIG_IMX9_LPSPI5
@@ -262,10 +211,10 @@ __EXPORT uint8_t imx9_lpspi5status(FAR struct spi_dev_s *dev, uint32_t devid)
 #endif // CONFIG_IMX9_LPSPI5
 
 /************************************************************************************
- * Name: imx9_lpspi6select and imx9_lpspi6select
+ * Name: imx9_lpspi6select and imx9_lpspi6status
  *
  * Description:
- *   Called by imxrt spi driver on bus 6.
+ *   Called by the imx9 LPSPI driver on bus 6.
  *
  ************************************************************************************/
 #ifdef CONFIG_IMX9_LPSPI6
@@ -282,10 +231,10 @@ __EXPORT uint8_t imx9_lpspi6status(FAR struct spi_dev_s *dev, uint32_t devid)
 #endif // CONFIG_IMX9_LPSPI6
 
 /************************************************************************************
- * Name: imx9_lpspi7select and imx9_lpspi7select
+ * Name: imx9_lpspi7select and imx9_lpspi7status
  *
  * Description:
- *   Called by imxrt spi driver on bus 7.
+ *   Called by the imx9 LPSPI driver on bus 7.
  *
  ************************************************************************************/
 #ifdef CONFIG_IMX9_LPSPI7
@@ -302,10 +251,10 @@ __EXPORT uint8_t imx9_lpspi7status(FAR struct spi_dev_s *dev, uint32_t devid)
 #endif // CONFIG_IMX9_LPSPI7
 
 /************************************************************************************
- * Name: imx9_lpspi8select and imx9_lpspi8select
+ * Name: imx9_lpspi8select and imx9_lpspi8status
  *
  * Description:
- *   Called by imxrt spi driver on bus 8.
+ *   Called by the imx9 LPSPI driver on bus 8.
  *
  ************************************************************************************/
 #ifdef CONFIG_IMX9_LPSPI8
@@ -462,6 +411,24 @@ __EXPORT void board_spi_reset(int ms, int bus_mask)
 		}
 
 #endif
+#if defined(CONFIG_IMX9_LPSPI7)
+
+		if (px4_spi_buses[bus].bus == 7) {
+			px4_arch_configgpio(_PIN_OFF(GPIO_LPSPI7_SCK));
+			px4_arch_configgpio(_PIN_OFF(GPIO_LPSPI7_MISO));
+			px4_arch_configgpio(_PIN_OFF(GPIO_LPSPI7_MOSI));
+		}
+
+#endif
+#if defined(CONFIG_IMX9_LPSPI8)
+
+		if (px4_spi_buses[bus].bus == 8) {
+			px4_arch_configgpio(_PIN_OFF(GPIO_LPSPI8_SCK));
+			px4_arch_configgpio(_PIN_OFF(GPIO_LPSPI8_MISO));
+			px4_arch_configgpio(_PIN_OFF(GPIO_LPSPI8_MOSI));
+		}
+
+#endif
 	}
 
 	if (!has_power_enable) {
@@ -559,6 +526,24 @@ __EXPORT void board_spi_reset(int ms, int bus_mask)
 			px4_arch_configgpio(GPIO_LPSPI6_SCK);
 			px4_arch_configgpio(GPIO_LPSPI6_MISO);
 			px4_arch_configgpio(GPIO_LPSPI6_MOSI);
+		}
+
+#endif
+#if defined(CONFIG_IMX9_LPSPI7)
+
+		if (px4_spi_buses[bus].bus == 7) {
+			px4_arch_configgpio(GPIO_LPSPI7_SCK);
+			px4_arch_configgpio(GPIO_LPSPI7_MISO);
+			px4_arch_configgpio(GPIO_LPSPI7_MOSI);
+		}
+
+#endif
+#if defined(CONFIG_IMX9_LPSPI8)
+
+		if (px4_spi_buses[bus].bus == 8) {
+			px4_arch_configgpio(GPIO_LPSPI8_SCK);
+			px4_arch_configgpio(GPIO_LPSPI8_MISO);
+			px4_arch_configgpio(GPIO_LPSPI8_MOSI);
 		}
 
 #endif

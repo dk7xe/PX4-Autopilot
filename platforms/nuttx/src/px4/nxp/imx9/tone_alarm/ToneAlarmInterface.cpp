@@ -31,163 +31,76 @@
  *
  ****************************************************************************/
 
+
 /**
  * @file ToneAlarmInterface.cpp
+ *
+ * Tone alarm on an i.MX9 TPM channel: edge-aligned PWM at 50 % duty with the
+ * TPM period set to the note frequency.
  */
 
-#include "hardware/kinetis_sim.h"
-#include "kinetis_tpm.h"
+#include <px4_platform_common/px4_config.h>
+#include <px4_arch/hw_description.h>
+#include <hardware/imx9_memorymap.h>
+#include <hardware/imx9_tpm.h>
 
-#include <drivers/device/device.h>
 #include <drivers/drv_tone_alarm.h>
-#include <px4_platform_common/defines.h>
-#include <systemlib/px4_macros.h>
 
-#include <math.h>
-
-#define CAT3_(A, B, C)    A##B##C
-#define CAT3(A, B, C)     CAT3_(A, B, C)
-
-/* Check that tone alarm and HRT timers are different */
-#if defined(TONE_ALARM_TIMER) && defined(HRT_TIMER)
-# if TONE_ALARM_TIMER == HRT_TIMER
-#   error TONE_ALARM_TIMER and HRT_TIMER must use different timers.
-# endif
+#if !defined(TONE_ALARM_TIMER) || (TONE_ALARM_TIMER < 1) || (TONE_ALARM_TIMER > 6)
+#  error TONE_ALARM_TIMER must be a TPM number between 1 and 6
 #endif
 
+#if !defined(TONE_ALARM_CHANNEL) || (TONE_ALARM_CHANNEL < 0) || (TONE_ALARM_CHANNEL > 3)
+#  error TONE_ALARM_CHANNEL must be a value between 0 and 3
+#endif
+
+/* TPM counter clock, the TPM clock root the board configures (prescaler 1) */
 #ifndef TONE_ALARM_CLOCK
-#define TONE_ALARM_CLOCK    (BOARD_TPM_FREQ/(1 << (TONE_ALARM_TIMER_PRESCALE >> TPM_SC_PS_SHIFT)))
+#  define TONE_ALARM_CLOCK 1000000
 #endif
 
-/* Period of the free-running counter, in microseconds. */
-#ifndef TONE_ALARM_COUNTER_PERIOD
-#define TONE_ALARM_COUNTER_PERIOD 65536
-#endif
+static constexpr uint32_t TONE_ALARM_TIMER_BASE = timerBaseRegister(static_cast<Timer::Timer>(Timer::TPM1 + TONE_ALARM_TIMER - 1));
 
-/* Tone Alarm configuration */
-#define TONE_ALARM_SIM_SCGC2_TPM  CAT(SIM_SCGC2_TPM, TONE_ALARM_TIMER)           /* The Clock Gating enable bit for this TPM */
-#define TONE_ALARM_TIMER_BASE     CAT(CAT(KINETIS_TPM, TONE_ALARM_TIMER),_BASE)  /* The Base address of the TPM */
-#define TONE_ALARM_TIMER_CLOCK    BOARD_TPM_FREQ                                 /* The input clock frequency to the TPM block */
-#define TONE_ALARM_TIMER_PRESCALE TPM_SC_PS_DIV16                                /* The constant Prescaler */
-#define TONE_ALARM_TIMER_VECTOR   CAT(KINETIS_IRQ_TPM, TONE_ALARM_TIMER)         /* The TPM Interrupt vector */
+#define REG(_reg)       (*(volatile uint32_t *)(TONE_ALARM_TIMER_BASE + (_reg)))
 
-#if TONE_ALARM_TIMER == 1 && defined(CONFIG_KINETIS_TPM1)
-#  error must not set CONFIG_KINETIS_TPM1=y and TONE_ALARM_TIMER=1
-#elif   TONE_ALARM_TIMER == 2 && defined(CONFIG_KINETIS_TPM2)
-#  error must not set CONFIG_STM32_TIM2=y and TONE_ALARM_TIMER=2
-#endif
-
-/* Tone Alarm clock must be a multiple of 1MHz greater than 1MHz. */
-#if (TONE_ALARM_TIMER_CLOCK % TONE_ALARM_CLOCK) != 0
-# error TONE_ALARM_TIMER_CLOCK must be a multiple of 1MHz
-#endif
-#if TONE_ALARM_TIMER_CLOCK <= TONE_ALARM_CLOCK
-# error TONE_ALARM_TIMER_CLOCK must be greater than 1MHz
-#endif
-
-#if (TONE_ALARM_CHANNEL != 0) && (TONE_ALARM_CHANNEL != 1)
-# error TONE_ALARM_CHANNEL must be a value between 0 and 1
-#endif
-
-
-/* Register accessors */
-#define _REG(_addr)     (*(volatile uint32_t *)(_addr))
-
-/* Timer register accessors */
-#define REG(_reg)       _REG(TONE_ALARM_TIMER_BASE + (_reg))
-
-#define rC0SC           REG(KINETIS_TPM_C0SC_OFFSET)
-#define rC0V            REG(KINETIS_TPM_C0V_OFFSET)
-#define rC1SC           REG(KINETIS_TPM_C1SC_OFFSET)
-#define rC1V            REG(KINETIS_TPM_C1V_OFFSET)
-#define rCNT            REG(KINETIS_TPM_CNT_OFFSET)
-#define rCOMBINE        REG(KINETIS_TPM_COMBINE_OFFSET)
-#define rCONF           REG(KINETIS_TPM_CONF_OFFSET)
-#define rFILTER         REG(KINETIS_TPM_FILTER_OFFSET)
-#define rMOD            REG(KINETIS_TPM_MOD_OFFSET)
-#define rPOL            REG(KINETIS_TPM_POL_OFFSET)
-#define rQDCTRL         REG(KINETIS_TPM_QDCTRL_OFFSET)
-#define rSC             REG(KINETIS_TPM_SC_OFFSET)
-#define rSTATUS         REG(KINETIS_TPM_STATUS_OFFSET)
-
-/* Specific registers and bits used by Tone Alarm sub-functions. */
-# define rCNV           CAT3(rC, TONE_ALARM_CHANNEL, V)            /* Channel Value Register used by Tone alarm */
-# define rCNSC          CAT3(rC, TONE_ALARM_CHANNEL, SC)           /* Channel Status and Control Register used by Tone alarm */
-# define STATUS         CAT3(TPM_STATUS_CH, TONE_ALARM_CHANNEL, F) /* Capture and Compare Status Register used by Tone alarm */
+#define rSC             REG(IMX9_TPM_SC_OFFSET)
+#define rCNT            REG(IMX9_TPM_CNT_OFFSET)
+#define rMOD            REG(IMX9_TPM_MOD_OFFSET)
+#define rCONF           REG(IMX9_TPM_CONF_OFFSET)
+#define rCNSC           REG(IMX9_TPM_CXSC_OFFSET(TONE_ALARM_CHANNEL))
+#define rCNV            REG(IMX9_TPM_CXV_OFFSET(TONE_ALARM_CHANNEL))
 
 namespace ToneAlarmInterface
 {
 void init()
 {
-#ifdef GPIO_TONE_ALARM_NEG
-	px4_arch_configgpio(GPIO_TONE_ALARM_NEG);
-#else
-	// Configure the GPIO to the idle state.
-	px4_arch_configgpio(GPIO_TONE_ALARM_IDLE);
-#endif
+	// Keep counting in debug mode, stop the counter and configure while it is stopped.
+	rCONF |= TPM_CONF_DBGMODE_MASK;
+	rSC    = TPM_SC_CMOD(TPM_SC_CMOD_VALUE_DISABLE);
+	rCNT   = 0;
+	rMOD   = TONE_ALARM_CLOCK / 1000 - 1; // short initial period so the first note loads promptly
 
-	// Select a the clock source to the TPM.
-	uint32_t regval = _REG(KINETIS_SIM_SOPT2);
+	// Edge-aligned high-true PWM, output held low (CnV = 0) until a note starts.
+	rCNSC  = TPM_CXSC_MSB_MASK | TPM_CXSC_ELSB_MASK;
+	rCNV   = 0;
 
-	regval &= ~(SIM_SOPT2_TPMSRC_MASK);
-	regval |= BOARD_TPM_CLKSRC;
-
-	_REG(KINETIS_SIM_SOPT2) = regval;
-
-	// Enabled System Clock Gating Control for TPM.
-	regval = _REG(KINETIS_SIM_SCGC2);
-	regval |= TONE_ALARM_SIM_SCGC2_TPM;
-	_REG(KINETIS_SIM_SCGC2) = regval;
-
-	// Disable and configure the timer.
-	rSC       = TPM_SC_TOF;
-	rCNT      = 0;
-	rMOD      = TONE_ALARM_COUNTER_PERIOD - 1;
-	rSTATUS   = (TPM_STATUS_TOF | STATUS);
-
-	// Configure for output compare to toggle on over flow.
-	rCNSC     = (TPM_CnSC_CHF | TPM_CnSC_MSA | TPM_CnSC_ELSA);
-
-	rCOMBINE  = 0;
-	rPOL      = 0;
-	rFILTER   = 0;
-	rQDCTRL   = 0;
-	rCONF     = TPM_CONF_DBGMODE_CONT;
-
-	rCNV      = 0;  // Toggle the CC output each time the count passes 0.
-	rSC      |= (TPM_SC_CMOD_LPTPM_CLK | TONE_ALARM_TIMER_PRESCALE); // Enable the timer.
-	rMOD      = 0;  // Default the timer to a modulo value of 1; playing notes will change this.
+	// Up counting, prescaler 1. MOD and CnV writes take effect at the next counter overflow.
+	rSC    = TPM_SC_CMOD(TPM_SC_CMOD_VALUE_COUNTER);
 }
 
 hrt_abstime start_note(unsigned frequency)
 {
-	// Calculate the signal switching period.
-	// (Signal switching period is one half of the frequency period).
-	float signal_period = (1.0f / frequency) * 0.5f;
+	const uint32_t mod = TONE_ALARM_CLOCK / frequency - 1;
 
-	// Calculate the hardware clock divisor rounded to the nearest integer.
-	unsigned int divisor = roundf(signal_period * TONE_ALARM_CLOCK);
+	rMOD = mod;
+	rCNV = (mod + 1) / 2;
 
-	rCNT = 0;
-	rMOD = divisor;        // Load new signal switching period.
-	rSC |= (TPM_SC_CMOD_LPTPM_CLK);
-
-	// Configure the GPIO to enable timer output.
-	irqstate_t flags = enter_critical_section();
-	hrt_abstime time_started = hrt_absolute_time();
-	px4_arch_configgpio(GPIO_TONE_ALARM);
-	leave_critical_section(flags);
-
-	return time_started;
+	return hrt_absolute_time();
 }
 
 void stop_note()
 {
-	// Stop the current note.
-	rSC &= ~TPM_SC_CMOD_MASK;
-
-	// Ensure the GPIO is not driving the speaker.
-	px4_arch_configgpio(GPIO_TONE_ALARM_IDLE);
+	rCNV = 0;
 }
 
 } /* namespace ToneAlarmInterface */

@@ -11,4 +11,7 @@ then
 	ifup can1
 fi
 
+# CRSF receivers on the RC port work without further configuration
+param set-default RC_CRSF_PRT_CFG 300
+
 nshterm /dev/ttynsh &

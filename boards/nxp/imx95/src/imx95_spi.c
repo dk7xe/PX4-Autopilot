@@ -1,5 +1,5 @@
 /****************************************************************************
- * boards/arm/imx95/imx95-evk/src/imx95_spi.c
+ * boards/nxp/imx95/src/imx95_spi.c
  *
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -194,15 +194,15 @@ int imx95_spi_initialize(void)
 	g_spi4 = imx9_lpspibus_initialize(4);
 
 	if (g_spi4 == NULL) {
-		spierr("Failed to initialize SPI1\n");
+		spierr("Failed to initialize SPI4\n");
 		return -ENODEV;
 	}
 
 #ifdef CONFIG_SPI_DRIVER
-	ret = spi_register(g_spi4, 0);
+	ret = spi_register(g_spi4, 4);
 
 	if (ret < 0) {
-		spierr("Failed to register /dev/spi0: %d\n", ret);
+		spierr("Failed to register /dev/spi4: %d\n", ret);
 	}
 
 #endif /* CONFIG_SPI_DRIVER */
@@ -215,15 +215,15 @@ int imx95_spi_initialize(void)
 	g_spi8 = imx9_lpspibus_initialize(8);
 
 	if (g_spi8 == NULL) {
-		spierr("Failed to initialize SPI1\n");
+		spierr("Failed to initialize SPI8\n");
 		return -ENODEV;
 	}
 
 #ifdef CONFIG_SPI_DRIVER
-	ret = spi_register(g_spi8, 0);
+	ret = spi_register(g_spi8, 8);
 
 	if (ret < 0) {
-		spierr("Failed to register /dev/spi0: %d\n", ret);
+		spierr("Failed to register /dev/spi8: %d\n", ret);
 	}
 
 #endif /* CONFIG_SPI_DRIVER */

@@ -1,5 +1,5 @@
 /****************************************************************************
- * boards/arm/imx95/imx95-evk/src/imx95_bringup.c
+ * boards/nxp/imx95/src/imx95_bringup.c
  *
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with
@@ -101,6 +101,7 @@ void pwm_iomux_initialize(void)
 int imx95_bringup(void)
 {
 	int ret = OK;
+	int err;
 
 #ifdef CONFIG_RPTUN
 	imx9_rptun_init("imx9-shmem", "netcore");
@@ -108,13 +109,25 @@ int imx95_bringup(void)
 
 	pwm_iomux_initialize();
 
+	/* ICM-45686 data-ready on pad XSPI1_SS1_B */
+
+	imx9_iomux_configure(IOMUX_CFG(IOMUXC_PAD_XSPI1_SS1_B_GPIO5_IO11, IOMUXC_PAD_PU_ON, 0));
+
+	/* Safety switch on pad GPIO_IO07, no on-board pull */
+
+	imx9_iomux_configure(IOMUX_CFG(IOMUXC_PAD_GPIO_IO07_GPIO2_IO07, IOMUXC_PAD_PU_ON, 0));
+
 #ifdef CONFIG_PWM
 	/* Configure PWM outputs */
 
-	ret = imx95_pwm_setup();
+	err = imx95_pwm_setup();
 
-	if (ret < 0) {
-		syslog(LOG_ERR, "ERROR: Failed initialize PWM outputs: %d\n", ret);
+	if (err < 0) {
+		syslog(LOG_ERR, "ERROR: Failed initialize PWM outputs: %d\n", err);
+
+		if (ret == OK) {
+			ret = err;
+		}
 	}
 
 #endif
@@ -122,11 +135,13 @@ int imx95_bringup(void)
 #if defined(CONFIG_IMX9_LPI2C)
 
 	/* Configure I2C peripheral interfaces */
-	if (ret == 0) {
-		ret = imx95_i2c_initialize();
+	err = imx95_i2c_initialize();
 
-		if (ret < 0) {
-			syslog(LOG_ERR, "Failed to initialize I2C driver: %d\n", ret);
+	if (err < 0) {
+		syslog(LOG_ERR, "Failed to initialize I2C driver: %d\n", err);
+
+		if (ret == OK) {
+			ret = err;
 		}
 	}
 
@@ -135,21 +150,25 @@ int imx95_bringup(void)
 #if defined(CONFIG_IMX9_LPSPI1)
 
 	/* Configure SPI peripheral interfaces */
-	if (ret == 0) {
-		ret = imx95_spi_initialize();
+	err = imx95_spi_initialize();
 
-		if (ret < 0) {
-			syslog(LOG_ERR, "Failed to initialize SPI driver: %d\n", ret);
+	if (err < 0) {
+		syslog(LOG_ERR, "Failed to initialize SPI driver: %d\n", err);
+
+		if (ret == OK) {
+			ret = err;
 		}
 	}
 
 #endif
 
-	if (ret == 0) {
-		ret = nx_mount(NULL, "/fs/rpmsg", "rpmsgfs", 0, "cpu=netcore,fs=/px4");
+	err = nx_mount(NULL, "/fs/rpmsg", "rpmsgfs", 0, "cpu=netcore,fs=/px4");
 
-		if (ret < 0) {
-			syslog(LOG_ERR, "Failed to mount rpmsgfs: %d\n", ret);
+	if (err < 0) {
+		syslog(LOG_ERR, "Failed to mount rpmsgfs: %d\n", err);
+
+		if (ret == OK) {
+			ret = err;
 		}
 	}
 

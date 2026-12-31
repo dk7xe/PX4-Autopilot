@@ -1,5 +1,5 @@
 /****************************************************************************
- * boards/arm/imx95/imx95-evk/src/imx95_boardinit.c
+ * boards/nxp/imx95/src/imx95_boardinit.c
  *
  * Licensed to the Apache Software Foundation (ASF) under one or more
  * contributor license agreements.  See the NOTICE file distributed with

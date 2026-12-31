@@ -65,14 +65,14 @@ int imx9_gpiosetevent(uint32_t pinset, bool risingedge, bool fallingedge,
 {
 	int ret = -ENOSYS;
 
-	if (func == NULL) {
+	pinset &= ~(GPIO_INTCFG_MASK | GPIO_INTBOTHCFG_MASK);
+
+	if (func == NULL || !(risingedge || fallingedge)) {
 		imx9_gpioirq_disable(pinset);
-		pinset &= ~GPIO_INTCFG_MASK;
+		imx9_gpioirq_attach(pinset, NULL, NULL);
 		ret = imx9_config_gpio(pinset);
 
 	} else {
-
-		pinset &= ~GPIO_INTCFG_MASK;
 
 		if (risingedge & fallingedge) {
 			pinset |= GPIO_INTBOTH_EDGES;
